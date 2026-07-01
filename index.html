@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硬件产品需求与反馈管理系统</title>
+<style>
+/* ========== 全局重置与变量 ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f5f6f8;
+  --sidebar-bg: #1e293b;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #3b82f6;
+  --card-bg: #ffffff;
+  --border: #e2e8f0;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --info: #3b82f6;
+  --high: #ef4444;
+  --medium: #f59e0b;
+  --low: #6b7280;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  --radius: 8px;
+  --radius-sm: 6px;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; line-height: 1.6; }
+
+/* ========== 侧边栏 ========== */
+.sidebar { width: 240px; background: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+.sidebar-header { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-header h1 { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+.sidebar-header p { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.sidebar-nav { flex: 1; padding: 12px 0; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer; font-size: 14px; transition: all 0.15s; border-left: 3px solid transparent; color: var(--sidebar-text); }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+.nav-item.active { background: rgba(59,130,246,0.15); border-left-color: var(--sidebar-active); color: #fff; font-weight: 600; }
+.nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+.nav-badge { margin-left: auto; background: var(--sidebar-active); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+
+/* ========== 主内容区 ========== */
+.main { margin-left: 240px; flex: 1; padding: 28px 32px; max-width: 1400px; width: calc(100% - 240px); }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ========== 页面标题 ========== */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.page-header h2 { font-size: 22px; font-weight: 700; }
+.page-header-actions { display: flex; gap: 10px; }
+
+/* ========== 统计卡片 ========== */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 16px; }
+.stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.stat-icon.blue { background: #dbeafe; color: #2563eb; }
+.stat-icon.green { background: #d1fae5; color: #059669; }
+.stat-icon.amber { background: #fef3c7; color: #d97706; }
+.stat-icon.red { background: #fee2e2; color: #dc2626; }
+.stat-info h3 { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.stat-info p { font-size: 13px; color: var(--text-secondary); }
+
+/* ========== 工具栏 ========== */
+.toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.search-box { flex: 1; min-width: 200px; max-width: 360px; position: relative; }
+.search-box input { width: 100%; padding: 9px 14px 9px 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; outline: none; transition: border-color 0.15s; }
+.search-box input:focus { border-color: var(--info); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 14px; }
+.filter-select { padding: 9px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; background: #fff; outline: none; cursor: pointer; min-width: 120px; }
+.filter-select:focus { border-color: var(--info); }
+
+/* ========== 按钮 ========== */
+.btn { padding: 9px 18px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn-primary { background: var(--info); color: #fff; }
+.btn-primary:hover { background: #2563eb; }
+.btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: #f8fafc; }
+.btn-danger { background: #fff; color: var(--danger); border: 1px solid #fecaca; }
+.btn-danger:hover { background: #fef2f2; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #059669; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 4px; }
+
+/* ========== 表格与卡片列表 ========== */
+.data-table { width: 100%; background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.data-table table { width: 100%; border-collapse: collapse; }
+.data-table th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; background: #f8fafc; border-bottom: 1px solid var(--border); }
+.data-table td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #f8fafc; }
+.data-table .empty-row td { text-align: center; padding: 48px 16px; color: var(--text-secondary); font-size: 14px; }
+
+/* ========== 标签 ========== */
+.tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.tag-high { background: #fee2e2; color: #dc2626; }
+.tag-medium { background: #fef3c7; color: #b45309; }
+.tag-low { background: #f1f5f9; color: #475569; }
+.tag-pending { background: #fef3c7; color: #b45309; }
+.tag-review { background: #dbeafe; color: #1d4ed8; }
+.tag-dev { background: #e0e7ff; color: #4338ca; }
+.tag-done { background: #d1fae5; color: #059669; }
+.tag-rejected { background: #fee2e2; color: #dc2626; }
+.tag-adopted { background: #dbeafe; color: #1d4ed8; }
+
+/* ========== 看板 ========== */
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kanban-col { background: #f1f5f9; border-radius: var(--radius); padding: 14px; min-height: 400px; }
+.kanban-col-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+.kanban-col-header h3 { font-size: 14px; font-weight: 700; }
+.kanban-count { background: #e2e8f0; color: #475569; font-size: 12px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.kanban-card { background: var(--card-bg); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); cursor: pointer; transition: box-shadow 0.15s; font-size: 13px; }
+.kanban-card:hover { box-shadow: var(--shadow-md); }
+.kanban-card h4 { font-size: 14px; margin-bottom: 6px; }
+.kanban-card .meta { font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.kanban-card .deadline { color: var(--danger); font-weight: 500; }
+
+/* ========== 弹窗 ========== */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--card-bg); border-radius: 12px; width: 90%; max-width: 640px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-header h3 { font-size: 18px; font-weight: 700; }
+.modal-close { width: 32px; height: 32px; border-radius: 6px; border: none; background: #f1f5f9; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; color: #64748b; }
+.modal-close:hover { background: #e2e8f0; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ========== 表单 ========== */
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 9px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.15s; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--info); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ========== 响应式 ========== */
+@media (max-width: 900px) {
+  .sidebar { width: 200px; }
+  .main { margin-left: 200px; width: calc(100% - 200px); padding: 20px; }
+  .kanban { grid-template-columns: repeat(2, 1fr); }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; width: 100%; }
+  .kanban { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 侧边栏 ==================== -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>硬件产品管理系统</h1>
+    <p>需求 / 开发 / 反馈</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-page="requirements">
+      <span class="icon">&#9744;</span> 需求管理
+      <span class="nav-badge" id="req-count-badge">0</span>
+    </div>
+    <div class="nav-item" data-page="development">
+      <span class="icon">&#9776;</span> 开发追踪
+      <span class="nav-badge" id="dev-count-badge">0</span>
+    </div>
+    <div class="nav-item" data-page="feedback">
+      <span class="icon">&#9993;</span> 反馈管理
+      <span class="nav-badge" id="fb-count-badge">0</span>
+    </div>
+  </nav>
+  <div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#64748b;">
+    数据存储于浏览器本地
+  </div>
+</aside>
+
+<!-- ==================== 主内容区 ==================== -->
+<main class="main">
+
+  <!-- ===== 需求管理页 ===== -->
+  <section class="page active" id="page-requirements">
+    <div class="page-header">
+      <h2>需求管理</h2>
+      <div class="page-header-actions">
+        <button class="btn btn-secondary" onclick="exportData('requirements')">导出 CSV</button>
+        <button class="btn btn-primary" onclick="openRequirementModal()">+ 新增需求</button>
+      </div>
+    </div>
+    <div class="stats-row" id="req-stats"></div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">&#128269;</span>
+        <input type="text" placeholder="搜索需求标题或描述..." oninput="renderRequirements()" id="req-search">
+      </div>
+      <select class="filter-select" onchange="renderRequirements()" id="req-filter-priority">
+        <option value="">全部优先级</option>
+        <option value="高">高优先级</option>
+        <option value="中">中优先级</option>
+        <option value="低">低优先级</option>
+      </select>
+      <select class="filter-select" onchange="renderRequirements()" id="req-filter-status">
+        <option value="">全部状态</option>
+        <option value="待评审">待评审</option>
+        <option value="已通过">已通过</option>
+        <option value="开发中">开发中</option>
+        <option value="已交付">已交付</option>
+      </select>
+    </div>
+    <div class="data-table" id="req-table"></div>
+  </section>
+
+  <!-- ===== 开发追踪页 ===== -->
+  <section class="page" id="page-development">
+    <div class="page-header">
+      <h2>开发追踪</h2>
+      <div class="page-header-actions">
+        <button class="btn btn-secondary" onclick="exportData('tasks')">导出 CSV</button>
+        <button class="btn btn-primary" onclick="openTaskModal()">+ 新增任务</button>
+      </div>
+    </div>
+    <div class="stats-row" id="task-stats"></div>
+    <div class="kanban" id="kanban-board"></div>
+  </section>
+
+  <!-- ===== 反馈管理页 ===== -->
+  <section class="page" id="page-feedback">
+    <div class="page-header">
+      <h2>反馈管理</h2>
+      <div class="page-header-actions">
+        <button class="btn btn-secondary" onclick="exportData('feedback')">导出 CSV</button>
+        <button class="btn btn-primary" onclick="openFeedbackModal()">+ 新增反馈</button>
+      </div>
+    </div>
+    <div class="stats-row" id="fb-stats"></div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">&#128269;</span>
+        <input type="text" placeholder="搜索反馈内容..." oninput="renderFeedback()" id="fb-search">
+      </div>
+      <select class="filter-select" onchange="renderFeedback()" id="fb-filter-category">
+        <option value="">全部分类</option>
+        <option value="功能建议">功能建议</option>
+        <option value="问题反馈">问题反馈</option>
+        <option value="体验优化">体验优化</option>
+        <option value="其他">其他</option>
+      </select>
+      <select class="filter-select" onchange="renderFeedback()" id="fb-filter-status">
+        <option value="">全部状态</option>
+        <option value="待处理">待处理</option>
+        <option value="已采纳">已采纳</option>
+        <option value="开发中">开发中</option>
+        <option value="已解决">已解决</option>
+        <option value="已拒绝">已拒绝</option>
+      </select>
+    </div>
+    <div class="data-table" id="fb-table"></div>
+  </section>
+</main>
+
+<!-- ==================== 弹窗：需求表单 ==================== -->
+<div class="modal-overlay" id="modal-requirement">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="req-modal-title">新增需求</h3>
+      <button class="modal-close" onclick="closeModal('modal-requirement')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="req-edit-id">
+      <div class="form-group">
+        <label>需求标题 *</label>
+        <input type="text" id="req-title" placeholder="例如：新增低功耗蓝牙模块">
+      </div>
+      <div class="form-group">
+        <label>需求描述</label>
+        <textarea id="req-desc" placeholder="详细描述需求背景、目标和验收标准..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="req-priority"><option value="中">中</option><option value="高">高</option><option value="低">低</option></select>
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="req-status"><option value="待评审">待评审</option><option value="已通过">已通过</option><option value="开发中">开发中</option><option value="已交付">已交付</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>需求来源</label>
+          <input type="text" id="req-source" placeholder="例如：用户反馈 / 竞品分析 / 内部提案">
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <input type="text" id="req-category" placeholder="例如：硬件 / 固件 / 结构">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-requirement')">取消</button>
+      <button class="btn btn-primary" onclick="saveRequirement()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗：任务表单 ==================== -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="task-modal-title">新增任务</h3>
+      <button class="modal-close" onclick="closeModal('modal-task')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="task-edit-id">
+      <div class="form-group">
+        <label>任务标题 *</label>
+        <input type="text" id="task-title" placeholder="例如：完成蓝牙模块原理图设计">
+      </div>
+      <div class="form-group">
+        <label>任务描述</label>
+        <textarea id="task-desc" placeholder="详细描述任务内容和完成标准..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>关联需求</label>
+          <select id="task-req"></select>
+        </div>
+        <div class="form-group">
+          <label>负责人</label>
+          <input type="text" id="task-assignee" placeholder="例如：张三">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="task-priority"><option value="中">中</option><option value="高">高</option><option value="低">低</option></select>
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="task-status"><option value="待开发">待开发</option><option value="开发中">开发中</option><option value="测试中">测试中</option><option value="已交付">已交付</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>截止日期</label>
+        <input type="date" id="task-deadline">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-task')">取消</button>
+      <button class="btn btn-primary" onclick="saveTask()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗：反馈表单 ==================== -->
+<div class="modal-overlay" id="modal-feedback">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="fb-modal-title">新增反馈</h3>
+      <button class="modal-close" onclick="closeModal('modal-feedback')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="fb-edit-id">
+      <div class="form-group">
+        <label>反馈内容 *</label>
+        <textarea id="fb-content" placeholder="记录用户反馈的具体内容..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>反馈来源</label>
+          <input type="text" id="fb-source" placeholder="例如：客户A / 内部测试 / 售后工单">
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <select id="fb-category"><option value="功能建议">功能建议</option><option value="问题反馈">问题反馈</option><option value="体验优化">体验优化</option><option value="其他">其他</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="fb-priority"><option value="中">中</option><option value="高">高</option><option value="低">低</option></select>
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="fb-status"><option value="待处理">待处理</option><option value="已采纳">已采纳</option><option value="开发中">开发中</option><option value="已解决">已解决</option><option value="已拒绝">已拒绝</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>关联需求（可选）</label>
+        <select id="fb-req"><option value="">-- 不关联 --</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-feedback')">取消</button>
+      <button class="btn btn-primary" onclick="saveFeedback()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗：详情查看 ==================== -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="detail-title">详情</h3>
+      <button class="modal-close" onclick="closeModal('modal-detail')">&times;</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-detail')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==============================
+// 数据层：localStorage 读写
+// ==============================
+const STORAGE_KEY = 'hw_pm_data';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { return JSON.parse(raw); } catch(e) {}
+  }
+  return { requirements: [], tasks: [], feedback: [] };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getData() { return loadData(); }
+
+function generateId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+
+// ==============================
+// 通用工具
+// ==============================
+function formatDate(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function isOverdue(dateStr) {
+  if (!dateStr) return false;
+  return new Date(dateStr) < new Date(new Date().toDateString());
+}
+
+function priorityTag(p) {
+  const map = { '高': 'tag-high', '中': 'tag-medium', '低': 'tag-low' };
+  return `<span class="tag ${map[p] || 'tag-low'}">${p}</span>`;
+}
+
+function statusTag(s) {
+  const map = {
+    '待评审': 'tag-pending', '已通过': 'tag-review', '已交付': 'tag-done',
+    '待处理': 'tag-pending', '已采纳': 'tag-adopted', '已拒绝': 'tag-rejected', '已解决': 'tag-done',
+    '待开发': 'tag-pending', '开发中': 'tag-dev', '测试中': 'tag-review'
+  };
+  return `<span class="tag ${map[s] || 'tag-low'}">${s}</span>`;
+}
+
+// ==============================
+// 导航切换
+// ==============================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    refreshAll();
+  });
+});
+
+// ==============================
+// 弹窗控制
+// ==============================
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// 点击遮罩关闭
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('show');
+  });
+});
+
+// ==============================
+// 模块一：需求管理
+// ==============================
+function openRequirementModal(editId) {
+  const data = getData();
+  document.getElementById('req-edit-id').value = '';
+  document.getElementById('req-title').value = '';
+  document.getElementById('req-desc').value = '';
+  document.getElementById('req-priority').value = '中';
+  document.getElementById('req-status').value = '待评审';
+  document.getElementById('req-source').value = '';
+  document.getElementById('req-category').value = '';
+
+  if (editId) {
+    const req = data.requirements.find(r => r.id === editId);
+    if (req) {
+      document.getElementById('req-edit-id').value = req.id;
+      document.getElementById('req-title').value = req.title;
+      document.getElementById('req-desc').value = req.desc || '';
+      document.getElementById('req-priority').value = req.priority;
+      document.getElementById('req-status').value = req.status;
+      document.getElementById('req-source').value = req.source || '';
+      document.getElementById('req-category').value = req.category || '';
+      document.getElementById('req-modal-title').textContent = '编辑需求';
+    }
+  } else {
+    document.getElementById('req-modal-title').textContent = '新增需求';
+  }
+  openModal('modal-requirement');
+}
+
+function saveRequirement() {
+  const title = document.getElementById('req-title').value.trim();
+  if (!title) { alert('请输入需求标题'); return; }
+
+  const data = getData();
+  const editId = document.getElementById('req-edit-id').value;
+  const now = new Date().toISOString();
+
+  const req = {
+    id: editId || generateId(),
+    title: title,
+    desc: document.getElementById('req-desc').value.trim(),
+    priority: document.getElementById('req-priority').value,
+    status: document.getElementById('req-status').value,
+    source: document.getElementById('req-source').value.trim(),
+    category: document.getElementById('req-category').value.trim(),
+    updatedAt: now,
+    createdAt: editId ? (data.requirements.find(r => r.id === editId)?.createdAt || now) : now
+  };
+
+  if (editId) {
+    const idx = data.requirements.findIndex(r => r.id === editId);
+    if (idx >= 0) data.requirements[idx] = req;
+  } else {
+    data.requirements.unshift(req);
+  }
+
+  saveData(data);
+  closeModal('modal-requirement');
+  renderRequirements();
+  refreshBadges();
+}
+
+function deleteRequirement(id) {
+  if (!confirm('确定要删除这条需求吗？关联的任务和反馈不会被删除。')) return;
+  const data = getData();
+  data.requirements = data.requirements.filter(r => r.id !== id);
+  saveData(data);
+  renderRequirements();
+  refreshBadges();
+}
+
+function renderRequirements() {
+  const data = getData();
+  const search = (document.getElementById('req-search')?.value || '').toLowerCase();
+  const filterPriority = document.getElementById('req-filter-priority')?.value || '';
+  const filterStatus = document.getElementById('req-filter-status')?.value || '';
+
+  let list = data.requirements;
+  if (search) {
+    list = list.filter(r => r.title.toLowerCase().includes(search) || (r.desc || '').toLowerCase().includes(search));
+  }
+  if (filterPriority) list = list.filter(r => r.priority === filterPriority);
+  if (filterStatus) list = list.filter(r => r.status === filterStatus);
+
+  // 统计
+  const total = data.requirements.length;
+  const pending = data.requirements.filter(r => r.status === '待评审').length;
+  const inDev = data.requirements.filter(r => r.status === '开发中').length;
+  const done = data.requirements.filter(r => r.status === '已交付').length;
+  document.getElementById('req-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon blue">&#9744;</div><div class="stat-info"><h3>${total}</h3><p>需求总数</p></div></div>
+    <div class="stat-card"><div class="stat-icon amber">&#9888;</div><div class="stat-info"><h3>${pending}</h3><p>待评审</p></div></div>
+    <div class="stat-card"><div class="stat-icon blue">&#9881;</div><div class="stat-info"><h3>${inDev}</h3><p>开发中</p></div></div>
+    <div class="stat-card"><div class="stat-icon green">&#10003;</div><div class="stat-info"><h3>${done}</h3><p>已交付</p></div></div>
+  `;
+
+  // 表格
+  if (list.length === 0) {
+    document.getElementById('req-table').innerHTML = `
+      <table><tr class="empty-row"><td>暂无需求数据，点击右上角"新增需求"开始记录</td></tr></table>`;
+  } else {
+    let html = '<table><thead><tr><th>需求标题</th><th>优先级</th><th>状态</th><th>来源</th><th>分类</th><th>更新日期</th><th>操作</th></tr></thead><tbody>';
+    list.forEach(r => {
+      html += `<tr>
+        <td><a href="javascript:void(0)" style="color:var(--info);text-decoration:none;font-weight:500;" onclick="viewRequirement('${r.id}')">${escapeHtml(r.title)}</a></td>
+        <td>${priorityTag(r.priority)}</td>
+        <td>${statusTag(r.status)}</td>
+        <td>${escapeHtml(r.source || '-')}</td>
+        <td>${escapeHtml(r.category || '-')}</td>
+        <td>${formatDate(r.updatedAt)}</td>
+        <td>
+          <button class="btn btn-secondary btn-xs" onclick="openRequirementModal('${r.id}')">编辑</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteRequirement('${r.id}')">删除</button>
+        </td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('req-table').innerHTML = html;
+  }
+}
+
+function viewRequirement(id) {
+  const data = getData();
+  const r = data.requirements.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('detail-title').textContent = '需求详情';
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:grid;gap:16px;">
+      <div><strong>标题：</strong>${escapeHtml(r.title)}</div>
+      <div><strong>描述：</strong>${escapeHtml(r.desc || '（无）')}</div>
+      <div><strong>优先级：</strong>${priorityTag(r.priority)}</div>
+      <div><strong>状态：</strong>${statusTag(r.status)}</div>
+      <div><strong>来源：</strong>${escapeHtml(r.source || '-')}</div>
+      <div><strong>分类：</strong>${escapeHtml(r.category || '-')}</div>
+      <div><strong>创建日期：</strong>${formatDate(r.createdAt)}</div>
+      <div><strong>更新日期：</strong>${formatDate(r.updatedAt)}</div>
+    </div>`;
+  openModal('modal-detail');
+}
+
+// ==============================
+// 模块二：开发追踪
+// ==============================
+function openTaskModal(editId) {
+  const data = getData();
+  document.getElementById('task-edit-id').value = '';
+  document.getElementById('task-title').value = '';
+  document.getElementById('task-desc').value = '';
+  document.getElementById('task-priority').value = '中';
+  document.getElementById('task-status').value = '待开发';
+  document.getElementById('task-assignee').value = '';
+  document.getElementById('task-deadline').value = '';
+
+  // 填充关联需求下拉
+  const sel = document.getElementById('task-req');
+  sel.innerHTML = '<option value="">-- 不关联 --</option>' +
+    data.requirements.map(r => `<option value="${r.id}">${escapeHtml(r.title)}</option>`).join('');
+
+  if (editId) {
+    const t = data.tasks.find(x => x.id === editId);
+    if (t) {
+      document.getElementById('task-edit-id').value = t.id;
+      document.getElementById('task-title').value = t.title;
+      document.getElementById('task-desc').value = t.desc || '';
+      document.getElementById('task-priority').value = t.priority;
+      document.getElementById('task-status').value = t.status;
+      document.getElementById('task-assignee').value = t.assignee || '';
+      document.getElementById('task-deadline').value = t.deadline || '';
+      document.getElementById('task-req').value = t.requirementId || '';
+      document.getElementById('task-modal-title').textContent = '编辑任务';
+    }
+  } else {
+    document.getElementById('task-modal-title').textContent = '新增任务';
+  }
+  openModal('modal-task');
+}
+
+function saveTask() {
+  const title = document.getElementById('task-title').value.trim();
+  if (!title) { alert('请输入任务标题'); return; }
+
+  const data = getData();
+  const editId = document.getElementById('task-edit-id').value;
+  const now = new Date().toISOString();
+
+  const task = {
+    id: editId || generateId(),
+    title: title,
+    desc: document.getElementById('task-desc').value.trim(),
+    requirementId: document.getElementById('task-req').value || null,
+    assignee: document.getElementById('task-assignee').value.trim(),
+    priority: document.getElementById('task-priority').value,
+    status: document.getElementById('task-status').value,
+    deadline: document.getElementById('task-deadline').value || null,
+    updatedAt: now,
+    createdAt: editId ? (data.tasks.find(x => x.id === editId)?.createdAt || now) : now
+  };
+
+  if (editId) {
+    const idx = data.tasks.findIndex(x => x.id === editId);
+    if (idx >= 0) data.tasks[idx] = task;
+  } else {
+    data.tasks.unshift(task);
+  }
+
+  saveData(data);
+  closeModal('modal-task');
+  renderKanban();
+  refreshBadges();
+}
+
+function deleteTask(id) {
+  if (!confirm('确定要删除这个任务吗？')) return;
+  const data = getData();
+  data.tasks = data.tasks.filter(x => x.id !== id);
+  saveData(data);
+  renderKanban();
+  refreshBadges();
+}
+
+function renderKanban() {
+  const data = getData();
+  const stages = [
+    { key: '待开发', label: '待开发' },
+    { key: '开发中', label: '开发中' },
+    { key: '测试中', label: '测试中' },
+    { key: '已交付', label: '已交付' }
+  ];
+
+  let html = '';
+  stages.forEach(stage => {
+    const items = data.tasks.filter(t => t.status === stage.key);
+    html += `<div class="kanban-col">
+      <div class="kanban-col-header">
+        <h3>${stage.label}</h3>
+        <span class="kanban-count">${items.length}</span>
+      </div>`;
+    items.forEach(t => {
+      const reqTitle = t.requirementId ? (data.requirements.find(r => r.id === t.requirementId)?.title || '') : '';
+      const overdue = t.deadline && isOverdue(t.deadline) && t.status !== '已交付';
+      html += `<div class="kanban-card" onclick="viewTask('${t.id}')">
+        <h4>${escapeHtml(t.title)}</h4>
+        ${reqTitle ? `<div style="font-size:12px;color:var(--text-secondary);">关联: ${escapeHtml(reqTitle)}</div>` : ''}
+        <div class="meta">
+          ${t.assignee ? `<span>负责人: ${escapeHtml(t.assignee)}</span>` : ''}
+          ${t.deadline ? `<span class="${overdue ? 'deadline' : ''}">${overdue ? '已逾期: ' : '截止: '}${t.deadline}</span>` : ''}
+          ${priorityTag(t.priority)}
+        </div>
+        <div style="margin-top:8px;display:flex;gap:4px;">
+          <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();openTaskModal('${t.id}')">编辑</button>
+          <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();deleteTask('${t.id}')">删除</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  document.getElementById('kanban-board').innerHTML = html;
+
+  // 统计
+  const total = data.tasks.length;
+  const testing = data.tasks.filter(t => t.status === '测试中').length;
+  const dev = data.tasks.filter(t => t.status === '开发中').length;
+  const done = data.tasks.filter(t => t.status === '已交付').length;
+  document.getElementById('task-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon blue">&#9776;</div><div class="stat-info"><h3>${total}</h3><p>任务总数</p></div></div>
+    <div class="stat-card"><div class="stat-icon blue">&#9881;</div><div class="stat-info"><h3>${dev}</h3><p>开发中</p></div></div>
+    <div class="stat-card"><div class="stat-icon amber">&#9744;</div><div class="stat-info"><h3>${testing}</h3><p>测试中</p></div></div>
+    <div class="stat-card"><div class="stat-icon green">&#10003;</div><div class="stat-info"><h3>${done}</h3><p>已交付</p></div></div>
+  `;
+}
+
+function viewTask(id) {
+  const data = getData();
+  const t = data.tasks.find(x => x.id === id);
+  if (!t) return;
+  const reqTitle = t.requirementId ? (data.requirements.find(r => r.id === t.requirementId)?.title || '-') : '-';
+  document.getElementById('detail-title').textContent = '任务详情';
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:grid;gap:16px;">
+      <div><strong>标题：</strong>${escapeHtml(t.title)}</div>
+      <div><strong>描述：</strong>${escapeHtml(t.desc || '（无）')}</div>
+      <div><strong>关联需求：</strong>${escapeHtml(reqTitle)}</div>
+      <div><strong>负责人：</strong>${escapeHtml(t.assignee || '-')}</div>
+      <div><strong>优先级：</strong>${priorityTag(t.priority)}</div>
+      <div><strong>状态：</strong>${statusTag(t.status)}</div>
+      <div><strong>截止日期：</strong>${t.deadline || '-'} ${t.deadline && isOverdue(t.deadline) && t.status !== '已交付' ? '<span style="color:var(--danger);font-weight:600;">（已逾期）</span>' : ''}</div>
+      <div><strong>创建日期：</strong>${formatDate(t.createdAt)}</div>
+    </div>`;
+  openModal('modal-detail');
+}
+
+// ==============================
+// 模块三：反馈管理
+// ==============================
+function openFeedbackModal(editId) {
+  const data = getData();
+  document.getElementById('fb-edit-id').value = '';
+  document.getElementById('fb-content').value = '';
+  document.getElementById('fb-source').value = '';
+  document.getElementById('fb-category').value = '功能建议';
+  document.getElementById('fb-priority').value = '中';
+  document.getElementById('fb-status').value = '待处理';
+
+  const sel = document.getElementById('fb-req');
+  sel.innerHTML = '<option value="">-- 不关联 --</option>' +
+    data.requirements.map(r => `<option value="${r.id}">${escapeHtml(r.title)}</option>`).join('');
+
+  if (editId) {
+    const fb = data.feedback.find(f => f.id === editId);
+    if (fb) {
+      document.getElementById('fb-edit-id').value = fb.id;
+      document.getElementById('fb-content').value = fb.content;
+      document.getElementById('fb-source').value = fb.source || '';
+      document.getElementById('fb-category').value = fb.category;
+      document.getElementById('fb-priority').value = fb.priority;
+      document.getElementById('fb-status').value = fb.status;
+      document.getElementById('fb-req').value = fb.requirementId || '';
+      document.getElementById('fb-modal-title').textContent = '编辑反馈';
+    }
+  } else {
+    document.getElementById('fb-modal-title').textContent = '新增反馈';
+  }
+  openModal('modal-feedback');
+}
+
+function saveFeedback() {
+  const content = document.getElementById('fb-content').value.trim();
+  if (!content) { alert('请输入反馈内容'); return; }
+
+  const data = getData();
+  const editId = document.getElementById('fb-edit-id').value;
+  const now = new Date().toISOString();
+
+  const fb = {
+    id: editId || generateId(),
+    content: content,
+    source: document.getElementById('fb-source').value.trim(),
+    category: document.getElementById('fb-category').value,
+    priority: document.getElementById('fb-priority').value,
+    status: document.getElementById('fb-status').value,
+    requirementId: document.getElementById('fb-req').value || null,
+    updatedAt: now,
+    createdAt: editId ? (data.feedback.find(f => f.id === editId)?.createdAt || now) : now
+  };
+
+  if (editId) {
+    const idx = data.feedback.findIndex(f => f.id === editId);
+    if (idx >= 0) data.feedback[idx] = fb;
+  } else {
+    data.feedback.unshift(fb);
+  }
+
+  saveData(data);
+  closeModal('modal-feedback');
+  renderFeedback();
+  refreshBadges();
+}
+
+function deleteFeedback(id) {
+  if (!confirm('确定要删除这条反馈吗？')) return;
+  const data = getData();
+  data.feedback = data.feedback.filter(f => f.id !== id);
+  saveData(data);
+  renderFeedback();
+  refreshBadges();
+}
+
+function renderFeedback() {
+  const data = getData();
+  const search = (document.getElementById('fb-search')?.value || '').toLowerCase();
+  const filterCategory = document.getElementById('fb-filter-category')?.value || '';
+  const filterStatus = document.getElementById('fb-filter-status')?.value || '';
+
+  let list = data.feedback;
+  if (search) {
+    list = list.filter(f => f.content.toLowerCase().includes(search) || (f.source || '').toLowerCase().includes(search));
+  }
+  if (filterCategory) list = list.filter(f => f.category === filterCategory);
+  if (filterStatus) list = list.filter(f => f.status === filterStatus);
+
+  // 统计
+  const total = data.feedback.length;
+  const pending = data.feedback.filter(f => f.status === '待处理').length;
+  const adopted = data.feedback.filter(f => f.status === '已采纳').length;
+  const resolved = data.feedback.filter(f => f.status === '已解决').length;
+  document.getElementById('fb-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon blue">&#9993;</div><div class="stat-info"><h3>${total}</h3><p>反馈总数</p></div></div>
+    <div class="stat-card"><div class="stat-icon amber">&#9888;</div><div class="stat-info"><h3>${pending}</h3><p>待处理</p></div></div>
+    <div class="stat-card"><div class="stat-icon blue">&#9744;</div><div class="stat-info"><h3>${adopted}</h3><p>已采纳</p></div></div>
+    <div class="stat-card"><div class="stat-icon green">&#10003;</div><div class="stat-info"><h3>${resolved}</h3><p>已解决</p></div></div>
+  `;
+
+  if (list.length === 0) {
+    document.getElementById('fb-table').innerHTML = `
+      <table><tr class="empty-row"><td>暂无反馈数据，点击右上角"新增反馈"开始记录</td></tr></table>`;
+  } else {
+    let html = '<table><thead><tr><th>反馈内容</th><th>来源</th><th>分类</th><th>优先级</th><th>状态</th><th>日期</th><th>操作</th></tr></thead><tbody>';
+    list.forEach(f => {
+      html += `<tr>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(f.content)}">${escapeHtml(f.content)}</td>
+        <td>${escapeHtml(f.source || '-')}</td>
+        <td>${escapeHtml(f.category)}</td>
+        <td>${priorityTag(f.priority)}</td>
+        <td>${statusTag(f.status)}</td>
+        <td>${formatDate(f.updatedAt)}</td>
+        <td>
+          <button class="btn btn-secondary btn-xs" onclick="openFeedbackModal('${f.id}')">编辑</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteFeedback('${f.id}')">删除</button>
+        </td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('fb-table').innerHTML = html;
+  }
+}
+
+// ==============================
+// 导出 CSV
+// ==============================
+function exportData(type) {
+  const data = getData();
+  let csv = '﻿'; // BOM for Excel
+  let filename = '';
+
+  if (type === 'requirements') {
+    csv += '标题,描述,优先级,状态,来源,分类,创建日期,更新日期\n';
+    data.requirements.forEach(r => {
+      csv += `${csvEscape(r.title)},${csvEscape(r.desc)},${r.priority},${r.status},${csvEscape(r.source)},${csvEscape(r.category)},${formatDate(r.createdAt)},${formatDate(r.updatedAt)}\n`;
+    });
+    filename = '需求列表.csv';
+  } else if (type === 'tasks') {
+    csv += '标题,描述,关联需求,负责人,优先级,状态,截止日期,创建日期\n';
+    data.tasks.forEach(t => {
+      const reqTitle = t.requirementId ? (data.requirements.find(r => r.id === t.requirementId)?.title || '') : '';
+      csv += `${csvEscape(t.title)},${csvEscape(t.desc)},${csvEscape(reqTitle)},${csvEscape(t.assignee)},${t.priority},${t.status},${t.deadline || ''},${formatDate(t.createdAt)}\n`;
+    });
+    filename = '任务列表.csv';
+  } else if (type === 'feedback') {
+    csv += '内容,来源,分类,优先级,状态,关联需求,创建日期\n';
+    data.feedback.forEach(f => {
+      const reqTitle = f.requirementId ? (data.requirements.find(r => r.id === f.requirementId)?.title || '') : '';
+      csv += `${csvEscape(f.content)},${csvEscape(f.source)},${f.category},${f.priority},${f.status},${csvEscape(reqTitle)},${formatDate(f.createdAt)}\n`;
+    });
+    filename = '反馈列表.csv';
+  }
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function csvEscape(str) {
+  if (!str) return '';
+  const s = String(str).replace(/"/g, '""');
+  return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s}"` : s;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==============================
+// 徽章更新
+// ==============================
+function refreshBadges() {
+  const data = getData();
+  document.getElementById('req-count-badge').textContent = data.requirements.length;
+  document.getElementById('dev-count-badge').textContent = data.tasks.length;
+  document.getElementById('fb-count-badge').textContent = data.feedback.length;
+}
+
+// ==============================
+// 全局刷新
+// ==============================
+function refreshAll() {
+  renderRequirements();
+  renderKanban();
+  renderFeedback();
+  refreshBadges();
+}
+
+// ==============================
+// 示例数据引导
+// ==============================
+function seedDemoData() {
+  const data = getData();
+  if (data.requirements.length > 0 || data.tasks.length > 0 || data.feedback.length > 0) return;
+
+  const now = new Date().toISOString();
+  const yesterday = new Date(Date.now() - 86400000).toISOString();
+  const lastWeek = new Date(Date.now() - 7 * 86400000).toISOString();
+
+  data.requirements = [
+    { id: generateId(), title: '智能手表心率监测模块', desc: '新增PPG光学心率传感器，支持24小时连续心率监测，精度要求±3bpm。需通过医疗级认证。', priority: '高', status: '开发中', source: '竞品分析', category: '硬件', createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), title: '低功耗蓝牙5.3升级', desc: '将当前BLE 5.0模块升级到5.3版本，目标功耗降低30%，传输距离提升至50米。', priority: '高', status: '待评审', source: '技术规划', category: '硬件', createdAt: lastWeek, updatedAt: lastWeek },
+    { id: generateId(), title: 'IP68防水结构设计', desc: '整机需达到IP68防护等级，可在1.5米水深下持续工作30分钟。需重新设计中框密封结构。', priority: '中', status: '已通过', source: '用户反馈', category: '结构', createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), title: '新增血氧检测功能固件', desc: '配合新PPG传感器，在固件层实现SpO2血氧饱和度算法，采样频率25Hz。', priority: '中', status: '待评审', source: '内部提案', category: '固件', createdAt: yesterday, updatedAt: yesterday },
+    { id: generateId(), title: '充电底座USB-C接口升级', desc: '充电底座从Micro USB更换为USB-C接口，支持PD快充协议，充电速度提升至5W。', priority: '低', status: '已交付', source: '用户反馈', category: '硬件', createdAt: lastWeek, updatedAt: now },
+  ];
+
+  data.tasks = [
+    { id: generateId(), title: 'PPG传感器选型与评估', desc: '对比MAX30102与MAX86141方案，输出选型报告', requirementId: data.requirements[0].id, assignee: '李工', priority: '高', status: '开发中', deadline: '2026-07-15', createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), title: '心率算法调优', desc: '优化运动状态下的心率算法精度', requirementId: data.requirements[0].id, assignee: '王工', priority: '高', status: '待开发', deadline: '2026-07-20', createdAt: yesterday, updatedAt: yesterday },
+    { id: generateId(), title: 'BLE 5.3芯片兼容性测试', desc: '测试nRF5340与现有主控的兼容性', requirementId: data.requirements[1].id, assignee: '赵工', priority: '中', status: '待开发', deadline: '2026-07-25', createdAt: lastWeek, updatedAt: lastWeek },
+    { id: generateId(), title: '密封圈模具验证', desc: '新设计硅胶密封圈开模后尺寸验证与防水测试', requirementId: data.requirements[2].id, assignee: '陈工', priority: '中', status: '测试中', deadline: '2026-07-05', createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), title: 'USB-C充电底座PCB打样', desc: '完成USB-C充电底座电路板设计并外发打样', requirementId: data.requirements[4].id, assignee: '李工', priority: '低', status: '已交付', deadline: '2026-06-28', createdAt: lastWeek, updatedAt: now },
+  ];
+
+  data.feedback = [
+    { id: generateId(), content: '游泳时手表进水导致屏幕失灵，防水性能不足', source: '客户A', category: '问题反馈', priority: '高', status: '已采纳', requirementId: data.requirements[2].id, createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), content: '希望增加微信消息快捷回复功能', source: '客户B', category: '功能建议', priority: '中', status: '待处理', requirementId: null, createdAt: yesterday, updatedAt: yesterday },
+    { id: generateId(), content: '充电接口插拔不方便，建议改为磁吸充电', source: '售后工单#2024', category: '体验优化', priority: '中', status: '待处理', requirementId: null, createdAt: yesterday, updatedAt: yesterday },
+    { id: generateId(), content: '心率监测在跑步时数据波动较大，偏差超过10bpm', source: '内部测试', category: '问题反馈', priority: '高', status: '开发中', requirementId: data.requirements[0].id, createdAt: lastWeek, updatedAt: yesterday },
+    { id: generateId(), content: '表带材质偏硬，长时间佩戴有不适感', source: '客户C', category: '体验优化', priority: '低', status: '已拒绝', requirementId: null, createdAt: lastWeek, updatedAt: yesterday },
+  ];
+
+  saveData(data);
+}
+
+// ==============================
+// 启动
+// ==============================
+seedDemoData();
+refreshAll();
+</script>
+</body>
+</html>
